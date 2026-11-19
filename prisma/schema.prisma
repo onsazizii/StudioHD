@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+type PackOption {
+  id                  String @map("_id") @db.ObjectId
+  nom                 String
+  prixSupplementaire  Float
+}
+
+type GalleryPhoto {
+  id        String   @map("_id") @db.ObjectId
+  nom       String
+  url       String
+  dateAjout DateTime
+}
+
+model User {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  nom         String
+  prenom      String
+  email       String        @unique
+  motDePasse  String
+  telephone   String?
+  role        String        @default("client")
+  dateCreation DateTime     @default(now())
+  reservations Reservation[]
+
+  @@map("users")
+}
+
+model Service {
+  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  nom         String
+  description String?
+  prixBase    Float
+  duree       Float?
+  actif       Boolean          @default(true)
+  regles      RegleTarifaire[]
+
+  @@map("services")
+}
+
+model Pack {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  nom         String
+  description String?
+  prix        Float
+  actif       Boolean       @default(true)
+  options     PackOption[]
+  reservations Reservation[]
+
+  @@map("packs")
+}
+
+model Disponibilite {
+  id          String         @id @default(auto()) @map("_id") @db.ObjectId
+  date        DateTime
+  heureDebut  String
+  heureFin    String
+  disponible  Boolean        @default(true)
+  reservations Reservation[]
+
+  @@map("disponibilites")
+}
+
+model Reservation {
+  id                 String        @id @default(auto()) @map("_id") @db.ObjectId
+  clientId           String        @db.ObjectId @map("client")
+  client             User          @relation(fields: [clientId], references: [id])
+  packId             String?       @db.ObjectId @map("pack")
+  pack               Pack?         @relation(fields: [packId], references: [id])
+  disponibiliteId    String?       @db.ObjectId @map("disponibilite")
+  disponibilite      Disponibilite? @relation(fields: [disponibiliteId], references: [id])
+  dateSeance         DateTime
+  typeReservation    String?
+  statutReservation  String        @default("en_attente")
+  montantTotal       Float         @default(0)
+  description        String?
+  dateReservation    DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  galerie            Galerie?
+
+  @@map("reservations")
+}
+
+model RegleTarifaire {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  serviceId String   @db.ObjectId @map("service")
+  service   Service  @relation(fields: [serviceId], references: [id])
+  nom       String?
+  type      String?
+  valeur    Float?
+  actif     Boolean  @default(true)
+
+  @@map("regletarifaires")
+}
+
+model Galerie {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  reservationId  String        @unique @db.ObjectId @map("reservation")
+  reservation    Reservation   @relation(fields: [reservationId], references: [id])
+  titre          String?
+  privee         Boolean       @default(true)
+  photos         GalleryPhoto[]
+  dateCreation   DateTime      @default(now())
+
+  @@map("galeries")
+}
