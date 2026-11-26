@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import nextEnv from "@next/env";
 
@@ -41,9 +40,8 @@ const packs = [
 ];
 
 async function seedPacks() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error("MONGODB_URI is missing. Add it to .env.local before seeding packs.");
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is missing. Add it to .env.local before seeding packs.");
   }
 
   let created = 0;
@@ -59,7 +57,7 @@ async function seedPacks() {
     await prisma.pack.create({
       data: {
         ...pack,
-        options: pack.options.map((option) => ({ id: randomBytes(12).toString("hex"), ...option })),
+        options: { create: pack.options },
       },
     });
     created += 1;

@@ -1,10 +1,10 @@
 import { connectDB, prisma } from "@/lib/db";
 import { getSession, json } from "@/lib/auth";
-import { isValidObjectId } from "@/lib/object-id";
+import { isValidId } from "@/lib/id";
 // PATCH { action: "confirmer" | "annuler" }
 export async function PATCH(req, { params }) {
   const s = await getSession(); if (!s) return json({ error: "Unauthorized" }, 401);
-  if (!isValidObjectId(params.id)) return json({ error: "Invalid reservation ID." }, 400);
+  if (!isValidId(params.id)) return json({ error: "Invalid reservation ID." }, 400);
   let input;
   try {
     input = await req.json();

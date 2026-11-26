@@ -1,10 +1,10 @@
 import { connectDB, prisma } from "@/lib/db";
 import { requireRole, json } from "@/lib/auth";
-import { isValidObjectId } from "@/lib/object-id";
+import { isValidId } from "@/lib/id";
 
 export async function PATCH(req, { params }) {
   if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
-  if (!isValidObjectId(params.id)) return json({ error: "Invalid service ID." }, 400);
+  if (!isValidId(params.id)) return json({ error: "Invalid service ID." }, 400);
 
   let input;
   try {

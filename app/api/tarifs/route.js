@@ -1,6 +1,6 @@
 import { connectDB, prisma } from "@/lib/db";
 import { requireRole, json } from "@/lib/auth";
-import { isValidObjectId } from "@/lib/object-id";
+import { isValidId } from "@/lib/id";
 
 function validateRule(input) {
   const nom = typeof input?.nom === "string" ? input.nom.trim() : "";
@@ -33,7 +33,7 @@ export async function POST(req) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Rule details are required." }, 400);
   if (!input.service) return json({ error: "Choose a service for this rule." }, 400);
-  if (!isValidObjectId(input.service)) return json({ error: "Choose a valid service." }, 400);
+  if (!isValidId(input.service)) return json({ error: "Choose a valid service." }, 400);
   const validation = validateRule(input);
   if (validation.error) return json({ error: validation.error }, 400);
 

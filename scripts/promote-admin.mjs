@@ -8,8 +8,8 @@ const prisma = new PrismaClient();
 if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
   console.error("Usage: node scripts/promote-admin.mjs <existing-account-email>");
   process.exitCode = 1;
-} else if (!process.env.MONGODB_URI) {
-  console.error("MONGODB_URI is missing. Configure it in .env.local.");
+} else if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is missing. Configure it in .env.local.");
   process.exitCode = 1;
 } else {
   try {

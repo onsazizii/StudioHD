@@ -1,7 +1,7 @@
 import { connectDB, prisma } from "@/lib/db";
 import { calculatePackEstimate } from "@/lib/estimation";
 import { json } from "@/lib/auth";
-import { isValidObjectId } from "@/lib/object-id";
+import { isValidId } from "@/lib/id";
 
 export async function POST(req) {
   let body;
@@ -14,7 +14,41 @@ export async function POST(req) {
     return json({ error: "A valid request is required." }, 400);
   }
 
-  if (typeof body.description === "string") {
+  if (body.requestType === "service" || body.requestType === "custom") {
+    if (!isValidId(body.serviceId)) return json({ error: "Choose a valid service." }, 400);
+    if (body.requestType === "custom" && (typeof body.description !== "string" || !body.description.trim())) {
+      return json({ error: "Describe your custom session preferences." }, 400);
+    }
+
+    await connectDB();
+    const service = await prisma.service.findFirst({
+      where: { id: body.serviceId, actif: true },
+      select: { id: true, nom: true, prixBase: true },
+    });
+    if (!service) return json({ error: "Service not found." }, 404);
+    const basePrice = Number(service.prixBase);
+    if (!Number.isFinite(basePrice) || basePrice < 0) {
+      return json({ error: "This service does not have a valid base price." }, 500);
+    }
+    return json({
+      requestType: body.requestType,
+      serviceId: service.id,
+      serviceName: service.nom,
+      basePrice,
+      extras: [],
+      total: basePrice,
+      currency: "TND",
+      disclaimer: body.requestType === "custom"
+        ? "This provisional estimate uses the selected service's base price. Custom preferences may affect the final quote."
+        : "This estimate uses the service's base price. The studio will confirm the final price.",
+    }, 200, true);
+  }
+
+  if (body.requestType !== undefined && body.requestType !== "pack") {
+    return json({ error: "Choose a valid booking option." }, 400);
+  }
+
+  if (typeof body.description === "string" && body.requestType === undefined) {
     const description = body.description.trim();
     if (!description || description.length > 2000) {
       return json({ error: "Describe your session in 1–2,000 characters." }, 400);
@@ -157,7 +191,7 @@ export async function POST(req) {
   }
 
   const { packId, options = [] } = body;
-  if (!isValidObjectId(packId) || !Array.isArray(options)) {
+  if (!isValidId(packId) || !Array.isArray(options)) {
     return json({ error: "A valid pack and options are required" }, 400);
   }
 

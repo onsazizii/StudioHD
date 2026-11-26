@@ -1,10 +1,10 @@
 import { connectDB, prisma } from "@/lib/db";
 import { requireRole, json } from "@/lib/auth";
-import { isValidObjectId } from "@/lib/object-id";
+import { isValidId } from "@/lib/id";
 
 export async function PATCH(req, { params }) {
   if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
-  if (!isValidObjectId(params.id)) return json({ error: "Invalid rule ID." }, 400);
+  if (!isValidId(params.id)) return json({ error: "Invalid rule ID." }, 400);
 
   let input;
   try {
@@ -27,7 +27,7 @@ export async function PATCH(req, { params }) {
 
   const validation = validateRule(input);
   if (validation.error) return json({ error: validation.error }, 400);
-  if (!input.service || !isValidObjectId(input.service)) return json({ error: "Choose a valid service." }, 400);
+  if (!input.service || !isValidId(input.service)) return json({ error: "Choose a valid service." }, 400);
   const service = await prisma.service.findUnique({ where: { id: input.service }, select: { id: true } });
   if (!service) return json({ error: "Service not found." }, 404);
   const rule = await prisma.regleTarifaire.update({

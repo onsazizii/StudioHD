@@ -167,7 +167,16 @@ export default function AdminWorkspace() {
     setError("");
     setNotice("");
     try {
-      let photos = galleryPhotos;
+      const galleryDetails = editingGallery
+        ? { titre: galleryForm.titre, photos: galleryPhotos }
+        : { ...galleryForm };
+      await sendRequest(
+        editingGallery ? `/api/galleries/${editingGallery}` : "/api/galleries",
+        editingGallery ? "PATCH" : "POST",
+        galleryDetails,
+        "Gallery could not be saved.",
+      );
+
       if (galleryFiles.length) {
         const upload = new FormData();
         upload.append("reservation", galleryForm.reservation);
@@ -175,15 +184,7 @@ export default function AdminWorkspace() {
         const response = await fetch("/api/admin/gallery-photos", { method: "POST", body: upload });
         const result = await readJson(response, "Photos could not be uploaded.");
         if (!response.ok) throw new Error(result.error || "Photos could not be uploaded.");
-        photos = [...photos, ...result.photos];
-        setGalleryPhotos(photos);
-        setGalleryFiles([]);
-        if (galleryFileInput.current) galleryFileInput.current.value = "";
       }
-      const galleryDetails = editingGallery
-        ? { titre: galleryForm.titre, photos }
-        : { ...galleryForm, photos };
-      await sendRequest(editingGallery ? `/api/galleries/${editingGallery}` : "/api/galleries", editingGallery ? "PATCH" : "POST", galleryDetails, "Gallery could not be saved.");
       setGalleryForm({ reservation: "", titre: "", privee: true });
       setGalleryPhotos([]);
       setGalleryFiles([]);
@@ -269,6 +270,11 @@ export default function AdminWorkspace() {
   const pendingCount = data.reservations.filter((item) => item.statutReservation === "en_attente").length;
   const activeServiceCount = data.services.filter((item) => item.actif).length;
   const activeRuleCount = data.tarifs.filter((item) => item.actif).length;
+  const reservationsWithoutGallery = data.reservations.filter((reservation) =>
+    !data.galleries.some((gallery) =>
+      String(gallery.reservation?._id || gallery.reservation) === String(reservation._id)
+    )
+  );
 
   return (
     <div className="admin-workspace">
@@ -396,10 +402,17 @@ export default function AdminWorkspace() {
               {!editingGallery && <><label htmlFor="gallery-reservation">Reservation</label>
                 <select id="gallery-reservation" value={galleryForm.reservation} onChange={(event) => setGalleryForm({ ...galleryForm, reservation: event.target.value })} required>
                   <option value="">Choose a reservation</option>
-                  {data.reservations.filter((reservation) => !data.galleries.some((gallery) => String(gallery.reservation?._id || gallery.reservation) === String(reservation._id))).map((reservation) => (
+                  {reservationsWithoutGallery.map((reservation) => (
                     <option value={reservation._id} key={reservation._id}>{reservation.client?.prenom} {reservation.client?.nom} · {reservation.typeReservation} · {reservationDate(reservation.dateSeance)}</option>
                   ))}
                 </select></>}
+              {!editingGallery && !loading && !reservationsWithoutGallery.length && (
+                <p className="booking-help">
+                  {data.reservations.length
+                    ? "Every reservation already has a gallery. Use Edit photos below to add photos to an existing gallery."
+                    : "There are no reservations yet. Create a reservation before creating a gallery."}
+                </p>
+              )}
               <label htmlFor="gallery-title">Gallery title</label>
               <input id="gallery-title" value={galleryForm.titre} maxLength={150} onChange={(event) => setGalleryForm({ ...galleryForm, titre: event.target.value })} required />
               <label htmlFor="gallery-photos">Add photos <span>(select image files from your device; up to 50 at a time)</span></label>
@@ -449,7 +462,7 @@ export default function AdminWorkspace() {
                 <span className={`admin-status${reservation.statutReservation === "confirmee" ? " is-active" : ""}`}>{reservation.statutReservation?.replace("_", " ")}</span>
                 <h3>{reservation.client?.prenom} {reservation.client?.nom} <span>· {reservation.typeReservation}</span></h3>
                 <p>{reservation.client?.email} {reservation.client?.telephone ? `· ${reservation.client.telephone}` : ""}</p>
-                <p>{reservation.pack?.nom || "No pack"} · {reservationDate(reservation.dateSeance)}{reservation.disponibilite?.heureDebut ? ` · ${reservation.disponibilite.heureDebut}–${reservation.disponibilite.heureFin}` : ""}</p>
+                <p>{reservation.pack?.nom || reservation.service?.nom || (reservation.requestType === "custom" ? "Custom session" : "No pack")} · {reservationDate(reservation.dateSeance)}{reservation.disponibilite?.heureDebut ? ` · ${reservation.disponibilite.heureDebut}–${reservation.disponibilite.heureFin}` : ""}</p>
                 {reservation.description && <p className="admin-reservation-notes">{reservation.description}</p>}
               </div>
               <div className="admin-reservation-side"><strong>{formatCurrency(reservation.montantTotal || 0)}</strong>

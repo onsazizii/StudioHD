@@ -1,14 +1,34 @@
 import { connectDB, prisma } from "@/lib/db";
 import { getSession, requireRole, json } from "@/lib/auth";
 import { isAllowedGalleryPhotoUrl } from "@/lib/gallery-photo";
-import { isValidObjectId, newObjectId } from "@/lib/object-id";
+import { isValidId, newId } from "@/lib/id";
+
+function withPhotoUrls(gallery) {
+  const { photosJson, images = [], ...details } = gallery;
+  const legacyPhotos = Array.isArray(photosJson) ? photosJson : [];
+  const storedPhotos = images.map((photo) => ({
+    id: photo.id,
+    nom: photo.nom,
+    mimeType: photo.mimeType,
+    dateAjout: photo.dateCreation,
+    url: `/api/gallery-photos/${gallery.reservationId}/${photo.filename}`,
+  }));
+  return { ...details, photos: [...legacyPhotos, ...storedPhotos] };
+}
+
+const photoMetadata = {
+  select: { id: true, nom: true, filename: true, mimeType: true, dateCreation: true },
+  orderBy: { dateCreation: "desc" },
+};
+
 // client: consulterGalerie() -> only galleries of own reservations
 export async function GET() {
   const s = await getSession(); if (!s) return json({ error: "Unauthorized" }, 401);
   await connectDB();
   if (s.role === "administrateur") {
-    return json(await prisma.galerie.findMany({
+    const galleries = await prisma.galerie.findMany({
       include: {
+        images: photoMetadata,
         reservation: {
           include: {
             client: { select: { id: true, nom: true, prenom: true, email: true, telephone: true } },
@@ -17,12 +37,15 @@ export async function GET() {
         },
       },
       orderBy: { dateCreation: "desc" },
-    }));
+    });
+    return json(galleries.map(withPhotoUrls));
   }
   const reservations = await prisma.reservation.findMany({ where: { clientId: s.id }, select: { id: true } });
-  return json(await prisma.galerie.findMany({
+  const galleries = await prisma.galerie.findMany({
     where: { reservationId: { in: reservations.map((item) => item.id) }, privee: false },
-  }));
+    include: { images: photoMetadata },
+  });
+  return json(galleries.map(withPhotoUrls));
 }
 // Admin gallery photos are image paths under /uploads or existing HTTP(S) links.
 export async function POST(req) {
@@ -36,18 +59,21 @@ export async function POST(req) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Gallery details are required." }, 400);
   const titre = typeof input.titre === "string" ? input.titre.trim() : "";
-  const photos = Array.isArray(input.photos) ? input.photos : null;
-  if (!input.reservation || !titre || titre.length > 150 || !photos || photos.length > 100) {
-    return json({ error: "A reservation, title, and up to 100 photos are required." }, 400);
+  if (!input.reservation || !titre || titre.length > 150) {
+    return json({ error: "A reservation and title are required." }, 400);
   }
-  if (!isValidObjectId(input.reservation)) return json({ error: "Choose a valid reservation." }, 400);
+  if (!isValidId(input.reservation)) return json({ error: "Choose a valid reservation." }, 400);
+  const photos = input.photos === undefined ? [] : input.photos;
+  if (!Array.isArray(photos) || photos.length > 100) {
+    return json({ error: "A gallery can contain at most 100 photos." }, 400);
+  }
   const cleanPhotos = photos.map((photo) => {
     const nom = typeof photo?.nom === "string" ? photo.nom.trim() : "";
     const url = typeof photo?.url === "string" ? photo.url.trim() : "";
     if (!nom || nom.length > 150 || !url || url.length > 2000) return null;
     if (!isAllowedGalleryPhotoUrl(url)) return null;
     return {
-      id: isValidObjectId(photo?._id) ? photo._id : newObjectId(),
+      id: isValidId(photo?._id) ? photo._id : newId(),
       nom,
       url,
       dateAjout: photo?.dateAjout && !Number.isNaN(new Date(photo.dateAjout).getTime())
@@ -66,7 +92,7 @@ export async function POST(req) {
   if (existing) return json({ error: "This reservation already has a gallery." }, 409);
 
   const gallery = await prisma.galerie.create({
-    data: { reservationId: reservation.id, titre, privee: input.privee !== false, photos: cleanPhotos },
+    data: { reservationId: reservation.id, titre, privee: input.privee !== false, photosJson: cleanPhotos },
   });
-  return json(gallery, 201);
+  return json(withPhotoUrls({ ...gallery, images: [] }), 201);
 }
