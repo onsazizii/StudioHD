@@ -18,6 +18,8 @@ Register a user, then promote the account to `administrateur` with `node scripts
 
 For an existing account whose password was entered directly into the database, reset it with `npm run user:reset-password -- your-email@example.com`. Enter the new password in the terminal prompts; the command stores a bcrypt hash and preserves the account role.
 
-The booking page supports existing packs, individual services, and custom requests. Service and custom estimates use the selected service's base price; custom preferences do not change the estimate. The calendar marks and disables dates where every scheduled time is unavailable; dates without published times can still be requested. AI suggestions are deferred.
+The booking page lets clients choose a database service, then select an existing pack or create a custom pack. A selected service and pack are priced additively. Manage reusable add-ons in **Admin → Options**; options can be global or linked to specific services and packs. Existing pack-specific JSON options remain supported. Unlisted requests are saved for a separate studio quote and are not included in the estimate; customer-entered prices are not accepted.
 
-`OPENAI_MODEL` is optional and defaults to `gpt-4o-mini`. Pack suggestions require an OpenAI API key configured on the server.
+After updating the Prisma schema, run `npm run db:push` against the intended PostgreSQL database to add the options table and reservation quote fields. All booking choices share hourly times from 9:00 AM through 3:00 AM the next day. The calendar marks and disables dates where every scheduled time is unavailable; dates without published times can still be requested. The current booking form does not use an AI/ML estimate; that can be integrated later.
+
+The legacy pack-suggestion API still requires an OpenAI API key and `OPENAI_MODEL` (optional; defaults to `gpt-4o-mini`), but it is not used by the current booking form.

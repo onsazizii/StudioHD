@@ -53,7 +53,7 @@ function getImageType(bytes) {
 
 export async function GET(request) {
   if (!(await requireRole("administrateur"))) {
-    return json({ error: "Forbidden" }, 403);
+    return json({ error: "Accès réservé à l’administration." }, 403);
   }
 
   try {
@@ -61,7 +61,7 @@ export async function GET(request) {
     const reservationId = searchParams.get("reservation");
 
     if (!reservationId || !isValidId(reservationId)) {
-      return json({ error: "Invalid reservation ID." }, 400);
+      return json({ error: "Identifiant de réservation invalide." }, 400);
     }
 
     await connectDB();
@@ -121,7 +121,7 @@ export async function GET(request) {
     console.error("GET gallery error:", error);
 
     return json({
-      error: "Unable to retrieve gallery."
+      error: "La galerie n’a pas pu être chargée."
     }, 500);
   }
 }
@@ -132,7 +132,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!(await requireRole("administrateur"))) {
-    return json({ error: "Forbidden" }, 403);
+    return json({ error: "Accès réservé à l’administration." }, 403);
   }
 
   let formData;
@@ -141,7 +141,7 @@ export async function POST(request) {
     formData = await request.formData();
   } catch {
     return json({
-      error: "A valid multipart image upload is required."
+      error: "Un envoi valide de fichiers image est requis."
     }, 400);
   }
 
@@ -153,7 +153,7 @@ export async function POST(request) {
     !isValidId(reservationId)
   ) {
     return json({
-      error: "Choose a valid reservation."
+      error: "Choisissez une réservation valide."
     }, 400);
   }
 
@@ -168,7 +168,7 @@ export async function POST(request) {
     )
   ) {
     return json({
-      error: "Choose between 1 and 50 image files."
+      error: "Sélectionnez entre 1 et 50 fichiers image."
     }, 400);
   }
 
@@ -180,7 +180,7 @@ export async function POST(request) {
       maxRequestSize
   ) {
     return json({
-      error: "Each photo must be 10 MB or smaller. Maximum upload: 50 MB."
+      error: "Chaque photo doit faire 10 Mo maximum. Taille totale maximale : 50 Mo."
     }, 413);
   }
 
@@ -193,7 +193,7 @@ export async function POST(request) {
 
     if (!imageType || (file.type && file.type !== imageType.mime)) {
       return json({
-        error: "Only valid JPEG, PNG, GIF or WebP images are accepted."
+        error: "Seules les images JPEG, PNG, GIF ou WebP valides sont acceptées."
       }, 400);
     }
 
@@ -222,7 +222,7 @@ export async function POST(request) {
 
     if (!reservation) {
       return json({
-        error: "Reservation not found."
+        error: "Réservation introuvable."
       }, 404);
     }
 
@@ -280,7 +280,7 @@ export async function POST(request) {
     }));
 
     return json({
-      message: "Photos saved successfully in PostgreSQL.",
+      message: "Les photos ont bien été enregistrées dans PostgreSQL.",
       photos: uploaded,
     }, 201);
 
@@ -288,7 +288,7 @@ export async function POST(request) {
     console.error("POST gallery upload error:", error);
 
     return json({
-      error: "Unable to save photos in PostgreSQL."
+      error: "Les photos n’ont pas pu être enregistrées dans PostgreSQL."
     }, 500);
   }
 }

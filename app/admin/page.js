@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import AdminWorkspace from "./AdminWorkspace";
 
 export const metadata = {
-  title: "Studio management — StudioHD",
+  title: "Administration du studio — StudioHD",
 };
 
 export default async function AdminPage() {
@@ -14,9 +14,9 @@ export default async function AdminPage() {
   return (
     <main className="admin-page">
       <header className="admin-heading">
-        <p className="eyebrow"><span className="eyebrow-mark" /> Studio management</p>
-        <h1>Everything<br /><span>in its place.</span></h1>
-        <p>Manage your clients, services, galleries, reservations, pricing, and session packs.</p>
+        <p className="eyebrow"><span className="eyebrow-mark" /> Administration du studio</p>
+        <h1>Tout est<br /><span>à sa place.</span></h1>
+        <p>Gérez vos clients, services, galeries, réservations, tarifs et formules.</p>
       </header>
       <AdminWorkspace />
     </main>

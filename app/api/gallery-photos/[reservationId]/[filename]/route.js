@@ -12,13 +12,13 @@ export async function GET(request, { params }) {
     const session = await getSession();
 
     if (!session) {
-      return json({ error: "Unauthorized" }, 401);
+      return json({ error: "Veuillez vous connecter." }, 401);
     }
 
     const { reservationId, filename } = await params;
 
     if (!isValidId(reservationId) || !/^[a-f\d-]{36}\.(?:jpe?g|png|webp|gif)$/i.test(filename)) {
-      return json({ error: "Photo not found." }, 404);
+      return json({ error: "Photo introuvable." }, 404);
     }
 
     await connectDB();
@@ -39,14 +39,14 @@ export async function GET(request, { params }) {
     });
 
     if (!photo || photo.galerie.reservationId !== reservationId || !imageTypes.has(photo.mimeType)) {
-      return json({ error: "Photo not found." }, 404);
+      return json({ error: "Photo introuvable." }, 404);
     }
 
     const isAdmin = session.role === "administrateur";
     const isOwner = photo.galerie.reservation.clientId === session.id;
 
     if (!isAdmin && (!isOwner || photo.galerie.privee)) {
-      return json({ error: "Forbidden" }, 403);
+      return json({ error: "Accès interdit." }, 403);
     }
 
     return new Response(photo.contenu, {
@@ -59,7 +59,7 @@ export async function GET(request, { params }) {
   } catch (error) {
     console.error("Client gallery error:", error);
     return json({
-      error: "Unable to retrieve photo."
+      error: "La photo n’a pas pu être chargée."
     }, 500);
   }
 }

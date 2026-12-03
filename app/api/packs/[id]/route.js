@@ -4,19 +4,19 @@ import { validatePackInput } from "@/lib/pack-input";
 import { isValidId } from "@/lib/id";
 
 export async function PATCH(req, { params }) {
-  if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
-  if (!isValidId(params.id)) return json({ error: "Invalid pack ID." }, 400);
+  if (!(await requireRole("administrateur"))) return json({ error: "Accès réservé à l’administration." }, 403);
+  if (!isValidId(params.id)) return json({ error: "Identifiant de formule invalide." }, 400);
 
   let input;
   try {
     input = await req.json();
   } catch {
-    return json({ error: "A valid JSON request is required." }, 400);
+    return json({ error: "Une requête JSON valide est requise." }, 400);
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Pack changes are required." }, 400);
+  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Les modifications de la formule sont requises." }, 400);
   await connectDB();
   const existing = await prisma.pack.findUnique({ where: { id: params.id } });
-  if (!existing) return json({ error: "Pack not found." }, 404);
+  if (!existing) return json({ error: "Formule introuvable." }, 404);
   let changes;
   if (typeof input.actif === "boolean" && Object.keys(input).length === 1) {
     changes = { actif: input.actif };

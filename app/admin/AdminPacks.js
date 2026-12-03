@@ -29,12 +29,12 @@ export default function AdminPacks() {
     setError("");
     try {
       const response = await fetch("/api/packs");
-      const data = await readJson(response, "Packs could not be loaded.");
-      if (!response.ok) throw new Error(data.error || "Packs could not be loaded.");
-      if (!Array.isArray(data)) throw new Error("The packs response is invalid.");
+      const data = await readJson(response, "Les formules n’ont pas pu être chargées.");
+      if (!response.ok) throw new Error(data.error || "Les formules n’ont pas pu être chargées.");
+      if (!Array.isArray(data)) throw new Error("La réponse des formules est invalide.");
       setPacks(data);
     } catch (loadError) {
-      setError(loadError.message || "Packs could not be loaded.");
+      setError(loadError.message || "Les formules n’ont pas pu être chargées.");
     } finally {
       setLoading(false);
     }
@@ -66,8 +66,8 @@ export default function AdminPacks() {
           options: options.filter((option) => option.nom.trim() || option.prixSupplementaire !== ""),
         }),
       });
-      const result = await readJson(response, "Pack could not be created.");
-      if (!response.ok) throw new Error(result.error || "Pack could not be saved.");
+      const result = await readJson(response, "La formule n’a pas pu être créée.");
+      if (!response.ok) throw new Error(result.error || "La formule n’a pas pu être enregistrée.");
 
       setPacks((current) => {
         const updated = editingId
@@ -80,9 +80,9 @@ export default function AdminPacks() {
       setPrix("");
       setOptions([]);
       setEditingId("");
-      setNotice(editingId ? `${result.nom} was updated successfully.` : `${result.nom} was created successfully.`);
+      setNotice(editingId ? `La formule « ${result.nom} » a été mise à jour.` : `La formule « ${result.nom} » a été créée.`);
     } catch (saveError) {
-      setError(saveError.message || "Pack could not be created.");
+      setError(saveError.message || "La formule n’a pas pu être créée.");
     } finally {
       setSaving(false);
     }
@@ -97,12 +97,12 @@ export default function AdminPacks() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ actif }),
       });
-      const result = await readJson(response, "Pack status could not be updated.");
-      if (!response.ok) throw new Error(result.error || "Pack status could not be updated.");
+      const result = await readJson(response, "Le statut de la formule n’a pas pu être modifié.");
+      if (!response.ok) throw new Error(result.error || "Le statut de la formule n’a pas pu être modifié.");
       setPacks((current) => current.map((item) => item._id === result._id ? result : item));
-      setNotice(`${result.nom} is now ${actif ? "active" : "inactive"}.`);
+      setNotice(`La formule « ${result.nom} » est maintenant ${actif ? "active" : "inactive"}.`);
     } catch (updateError) {
-      setError(updateError.message || "Pack status could not be updated.");
+      setError(updateError.message || "Le statut de la formule n’a pas pu être modifié.");
     }
   }
 
@@ -111,16 +111,16 @@ export default function AdminPacks() {
       <section className="admin-panel">
         <div className="admin-panel-heading">
           <div>
-            <p className="eyebrow">{editingId ? "Update package" : "New package"}</p>
-            <h2>{editingId ? "Edit a pack" : "Create a pack"}</h2>
+            <p className="eyebrow">{editingId ? "Modifier la formule" : "Nouvelle formule"}</p>
+            <h2>{editingId ? "Modifier une formule" : "Créer une formule"}</h2>
           </div>
           <span className="admin-panel-index">01</span>
         </div>
         <form className="admin-pack-form" onSubmit={createPack}>
-          <label htmlFor="pack-name">Pack name</label>
+          <label htmlFor="pack-name">Nom de la formule</label>
           <input id="pack-name" value={nom} onChange={(event) => setNom(event.target.value)} maxLength={100} required />
 
-          <label htmlFor="pack-price">Price (TND)</label>
+          <label htmlFor="pack-price">Prix (TND)</label>
           <input id="pack-price" type="number" min="0" step="1" value={prix} onChange={(event) => setPrix(event.target.value)} required />
 
           <label htmlFor="pack-description">Description</label>
@@ -133,18 +133,18 @@ export default function AdminPacks() {
           />
 
           <fieldset className="admin-options">
-            <legend>Optional extras</legend>
+            <legend>Options supplémentaires</legend>
             {options.map((option, index) => (
               <div className="admin-option-row" key={index}>
-                <label className="visually-hidden" htmlFor={`option-name-${index}`}>Extra name</label>
+                <label className="visually-hidden" htmlFor={`option-name-${index}`}>Nom de l’option</label>
                 <input
                   id={`option-name-${index}`}
                   value={option.nom}
                   onChange={(event) => updateOption(index, "nom", event.target.value)}
-                  placeholder="Extra name"
+                  placeholder="Nom de l’option"
                   maxLength={100}
                 />
-                <label className="visually-hidden" htmlFor={`option-price-${index}`}>Extra price in TND</label>
+                <label className="visually-hidden" htmlFor={`option-price-${index}`}>Prix de l’option en TND</label>
                 <input
                   id={`option-price-${index}`}
                   type="number"
@@ -152,35 +152,37 @@ export default function AdminPacks() {
                   step="1"
                   value={option.prixSupplementaire}
                   onChange={(event) => updateOption(index, "prixSupplementaire", event.target.value)}
-                  placeholder="Price (TND)"
+                  placeholder="Prix (TND)"
                 />
-                <button className="admin-remove-option" type="button" onClick={() => setOptions((current) => current.filter((_, optionIndex) => optionIndex !== index))} aria-label={`Remove extra ${index + 1}`}>×</button>
+                <button className="admin-remove-option" type="button" onClick={() => setOptions((current) => current.filter((_, optionIndex) => optionIndex !== index))} aria-label={`Supprimer l’option ${index + 1}`}>×</button>
               </div>
             ))}
             <button className="admin-add-option" type="button" onClick={() => setOptions((current) => [...current, { ...emptyOption }])} disabled={options.length >= 20}>
-              + Add an extra
+              + Ajouter une option
             </button>
           </fieldset>
+
+          <p className="booking-help">Toutes les formules suivent les mêmes horaires : de 9 h à 3 h le lendemain.</p>
 
           {error && <p className="booking-message booking-error" role="alert">{error}</p>}
           {notice && <p className="booking-message booking-success" role="status">{notice}</p>}
           <button className="btn" type="submit" disabled={saving}>
-            {saving ? "Saving pack…" : editingId ? "Save changes" : "Create pack"} <span aria-hidden="true">↗</span>
+            {saving ? "Enregistrement…" : editingId ? "Enregistrer les modifications" : "Créer la formule"} <span aria-hidden="true">↗</span>
           </button>
-          {editingId && <button className="admin-cancel-edit" type="button" onClick={() => { setEditingId(""); setNom(""); setDescription(""); setPrix(""); setOptions([]); }}>Cancel editing</button>}
+          {editingId && <button className="admin-cancel-edit" type="button" onClick={() => { setEditingId(""); setNom(""); setDescription(""); setPrix(""); setOptions([]); }}>Annuler la modification</button>}
         </form>
       </section>
 
       <section className="admin-pack-list">
         <div className="admin-panel-heading">
           <div>
-            <p className="eyebrow">Database packages</p>
-            <h2>All packs <span className="admin-count">{packs.length}</span></h2>
+            <p className="eyebrow">Formules enregistrées</p>
+            <h2>Toutes les formules <span className="admin-count">{packs.length}</span></h2>
           </div>
           <span className="admin-panel-index">02</span>
         </div>
-        {loading && <p className="booking-help">Loading packs…</p>}
-        {!loading && packs.length === 0 && <p className="booking-help">No packs yet. Create your first one above.</p>}
+        {loading && <p className="booking-help">Chargement des formules…</p>}
+        {!loading && packs.length === 0 && <p className="booking-help">Aucune formule pour le moment. Créez la première ci-dessus.</p>}
         <div className="admin-pack-items">
           {packs.map((pack) => (
             <article className={`admin-pack-item${pack.actif ? "" : " is-inactive"}`} key={pack._id}>
@@ -188,7 +190,7 @@ export default function AdminPacks() {
                 <span className={`admin-status${pack.actif ? " is-active" : ""}`}>{pack.actif ? "Active" : "Inactive"}</span>
                 <h3>{pack.nom}</h3>
                 {pack.description && <p>{pack.description}</p>}
-                {pack.options?.length > 0 && <span className="admin-pack-extra-count">{pack.options.length} extras</span>}
+                {pack.options?.length > 0 && <span className="admin-pack-extra-count">{pack.options.length} options</span>}
               </div>
               <div className="admin-pack-action">
                 <strong>{formatCurrency(pack.prix)}</strong>
@@ -199,9 +201,9 @@ export default function AdminPacks() {
                   setPrix(String(pack.prix));
                   setOptions((pack.options || []).map((option) => ({ nom: option.nom, prixSupplementaire: String(option.prixSupplementaire) })));
                   window.scrollTo({ top: 0, behavior: "smooth" });
-                }}>Edit</button>
+                }}>Modifier</button>
                 <button type="button" onClick={() => setPackActive(pack, !pack.actif)}>
-                  {pack.actif ? "Deactivate" : "Activate"}
+                  {pack.actif ? "Désactiver" : "Activer"}
                 </button>
               </div>
             </article>

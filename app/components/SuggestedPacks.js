@@ -16,11 +16,11 @@ export default function SuggestedPacks() {
       try {
         const response = await fetch("/api/packs");
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Packs could not be loaded.");
-        if (!Array.isArray(data)) throw new Error("Packs are unavailable right now.");
+        if (!response.ok) throw new Error(data.error || "Les formules n’ont pas pu être chargées.");
+        if (!Array.isArray(data)) throw new Error("Les formules sont momentanément indisponibles.");
         if (active) setPacks(data);
       } catch (loadError) {
-        if (active) setError(loadError.message || "Packs could not be loaded.");
+        if (active) setError(loadError.message || "Les formules n’ont pas pu être chargées.");
       } finally {
         if (active) setLoading(false);
       }
@@ -34,10 +34,10 @@ export default function SuggestedPacks() {
 
   return (
     <div className="suggested-packs" aria-live="polite">
-      {loading && <p className="booking-help">Loading suggested packs…</p>}
+      {loading && <p className="booking-help">Chargement des formules suggérées…</p>}
       {error && <p className="booking-message booking-error" role="alert">{error}</p>}
       {!loading && !error && packs.length === 0 && (
-        <p className="booking-help">Session packs are being prepared. Please check back soon.</p>
+        <p className="booking-help">Les formules sont en préparation. Revenez bientôt.</p>
       )}
       {!loading && !error && packs.length > 0 && (
         <div className="pack-list">
@@ -58,7 +58,7 @@ export default function SuggestedPacks() {
               <div className="pack-card-footer">
                 <strong>{formatCurrency(pack.prix)}</strong>
                 <Link href={`/reservations?pack=${encodeURIComponent(pack._id)}`}>
-                  Choose pack <span aria-hidden="true">↗</span>
+                  Choisir cette formule <span aria-hidden="true">↗</span>
                 </Link>
               </div>
             </article>

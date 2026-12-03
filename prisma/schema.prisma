@@ -29,6 +29,7 @@ model Service {
   duree       Float?
   actif       Boolean          @default(true)
   regles      RegleTarifaire[]
+  catalogOptions Option[]      @relation("ServiceOption")
   reservations Reservation[]
 
   @@map("services")
@@ -41,9 +42,23 @@ model Pack {
   prix         Float
   actif        Boolean       @default(true)
   options      Json          @default("[]")
+  horaires     String[]      @default([])
+  catalogOptions Option[]   @relation("PackOption")
   reservations Reservation[]
 
   @@map("packs")
+}
+
+model Option {
+  id                  String    @id @default(uuid())
+  nom                 String
+  description         String?
+  prixSupplementaire  Float
+  actif               Boolean   @default(true)
+  services            Service[] @relation("ServiceOption")
+  packs               Pack[]    @relation("PackOption")
+
+  @@map("options")
 }
 
 model Disponibilite {
@@ -73,6 +88,8 @@ model Reservation {
   statutReservation String         @default("en_attente")
   montantTotal      Float          @default(0)
   description       String?
+  optionsSnapshot   Json           @default("[]")
+  quoteRequired     Boolean        @default(false)
   dateReservation   DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   galerie           Galerie?

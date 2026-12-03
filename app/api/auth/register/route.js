@@ -6,24 +6,24 @@ export async function POST(req) {
   try {
     input = await req.json();
   } catch {
-    return json({ error: "A valid JSON request is required." }, 400);
+    return json({ error: "Une requête JSON valide est requise." }, 400);
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Registration details are required." }, 400);
+  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Les informations d’inscription sont requises." }, 400);
 
   const { nom, prenom, email: submittedEmail, motDePasse, telephone } = input;
   const email = typeof submittedEmail === "string" ? submittedEmail.trim().toLowerCase() : "";
-  if (!nom || !prenom || !email || !motDePasse) return json({ error: "Missing fields" }, 400);
+  if (!nom || !prenom || !email || !motDePasse) return json({ error: "Veuillez remplir tous les champs obligatoires." }, 400);
 
   let user;
   try {
     await connectDB();
-    if (await prisma.user.findUnique({ where: { email } })) return json({ error: "Email already used" }, 409);
+    if (await prisma.user.findUnique({ where: { email } })) return json({ error: "Cette adresse e-mail est déjà utilisée." }, 409);
     user = await prisma.user.create({ data: { nom, prenom, email, telephone, motDePasse: await bcrypt.hash(motDePasse, 10) } });
   } catch (error) {
-    if (error?.code === "P2002") return json({ error: "Email already used" }, 409);
+    if (error?.code === "P2002") return json({ error: "Cette adresse e-mail est déjà utilisée." }, 409);
     if (/P1000|AuthenticationFailed|SCRAM failure/i.test(error?.message || "")) {
       console.error("Registration failed because MongoDB authentication was rejected.");
-      return json({ error: "Database authentication failed. Check the MongoDB username, password, and Atlas IP access list." }, 503);
+      return json({ error: "L’authentification à la base de données a échoué. Vérifiez les identifiants et les autorisations d’accès." }, 503);
     }
     throw error;
   }

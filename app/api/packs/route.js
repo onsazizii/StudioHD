@@ -10,13 +10,13 @@ export async function GET() {
 }
 
 export async function POST(req) {
-  if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
+  if (!(await requireRole("administrateur"))) return json({ error: "Accès réservé à l’administration." }, 403);
 
   let input;
   try {
     input = await req.json();
   } catch {
-    return json({ error: "A valid JSON request is required." }, 400);
+    return json({ error: "Une requête JSON valide est requise." }, 400);
   }
 
   const validation = validatePackInput(input);

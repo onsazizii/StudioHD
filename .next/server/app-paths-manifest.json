@@ -1,6 +1,15 @@
 {
+  "/api/options/route": "app/api/options/route.js",
   "/admin/page": "app/admin/page.js",
-  "/reservations/page": "app/reservations/page.js",
+  "/api/packs/route": "app/api/packs/route.js",
+  "/api/services/route": "app/api/services/route.js",
   "/page": "app/page.js",
-  "/login/page": "app/login/page.js"
+  "/login/page": "app/login/page.js",
+  "/api/auth/logout/route": "app/api/auth/logout/route.js",
+  "/api/auth/login/route": "app/api/auth/login/route.js",
+  "/api/disponibilites/route": "app/api/disponibilites/route.js",
+  "/api/galleries/route": "app/api/galleries/route.js",
+  "/api/gallery-photos/[reservationId]/[filename]/route": "app/api/gallery-photos/[reservationId]/[filename]/route.js",
+  "/api/estimations/route": "app/api/estimations/route.js",
+  "/reservations/page": "app/reservations/page.js"
 }

@@ -23,7 +23,7 @@ const photoMetadata = {
 
 // client: consulterGalerie() -> only galleries of own reservations
 export async function GET() {
-  const s = await getSession(); if (!s) return json({ error: "Unauthorized" }, 401);
+  const s = await getSession(); if (!s) return json({ error: "Veuillez vous connecter." }, 401);
   await connectDB();
   if (s.role === "administrateur") {
     const galleries = await prisma.galerie.findMany({
@@ -43,29 +43,32 @@ export async function GET() {
   const reservations = await prisma.reservation.findMany({ where: { clientId: s.id }, select: { id: true } });
   const galleries = await prisma.galerie.findMany({
     where: { reservationId: { in: reservations.map((item) => item.id) }, privee: false },
-    include: { images: photoMetadata },
+    include: {
+      images: photoMetadata,
+      reservation: { select: { dateSeance: true, typeReservation: true } },
+    },
   });
   return json(galleries.map(withPhotoUrls));
 }
 // Admin gallery photos are image paths under /uploads or existing HTTP(S) links.
 export async function POST(req) {
-  if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
+  if (!(await requireRole("administrateur"))) return json({ error: "Accès réservé à l’administration." }, 403);
 
   let input;
   try {
     input = await req.json();
   } catch {
-    return json({ error: "A valid JSON request is required." }, 400);
+    return json({ error: "Une requête JSON valide est requise." }, 400);
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Gallery details are required." }, 400);
+  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Les informations de la galerie sont requises." }, 400);
   const titre = typeof input.titre === "string" ? input.titre.trim() : "";
   if (!input.reservation || !titre || titre.length > 150) {
-    return json({ error: "A reservation and title are required." }, 400);
+    return json({ error: "Une réservation et un titre sont requis." }, 400);
   }
-  if (!isValidId(input.reservation)) return json({ error: "Choose a valid reservation." }, 400);
+  if (!isValidId(input.reservation)) return json({ error: "Choisissez une réservation valide." }, 400);
   const photos = input.photos === undefined ? [] : input.photos;
   if (!Array.isArray(photos) || photos.length > 100) {
-    return json({ error: "A gallery can contain at most 100 photos." }, 400);
+    return json({ error: "Une galerie peut contenir au maximum 100 photos." }, 400);
   }
   const cleanPhotos = photos.map((photo) => {
     const nom = typeof photo?.nom === "string" ? photo.nom.trim() : "";
@@ -82,14 +85,14 @@ export async function POST(req) {
     };
   });
   if (cleanPhotos.some((photo) => photo === null)) {
-    return json({ error: "Each photo needs a name and a valid image URL." }, 400);
+    return json({ error: "Chaque photo doit avoir un nom et une URL d’image valide." }, 400);
   }
 
   await connectDB();
   const reservation = await prisma.reservation.findUnique({ where: { id: input.reservation } });
-  if (!reservation) return json({ error: "Reservation not found." }, 404);
+  if (!reservation) return json({ error: "Réservation introuvable." }, 404);
   const existing = await prisma.galerie.findUnique({ where: { reservationId: reservation.id } });
-  if (existing) return json({ error: "This reservation already has a gallery." }, 409);
+  if (existing) return json({ error: "Cette réservation possède déjà une galerie." }, 409);
 
   const gallery = await prisma.galerie.create({
     data: { reservationId: reservation.id, titre, privee: input.privee !== false, photosJson: cleanPhotos },

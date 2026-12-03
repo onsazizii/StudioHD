@@ -22,27 +22,27 @@ const photoMetadata = {
 };
 
 export async function PATCH(req, { params }) {
-  if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
-  if (!isValidId(params.id)) return json({ error: "Invalid gallery ID." }, 400);
+  if (!(await requireRole("administrateur"))) return json({ error: "Accès réservé à l’administration." }, 403);
+  if (!isValidId(params.id)) return json({ error: "Identifiant de galerie invalide." }, 400);
 
   let input;
   try {
     input = await req.json();
   } catch {
-    return json({ error: "A valid JSON request is required." }, 400);
+    return json({ error: "Une requête JSON valide est requise." }, 400);
   }
-  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Gallery changes are required." }, 400);
+  if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Les modifications de la galerie sont requises." }, 400);
 
   const update = {};
   if (typeof input.titre === "string") {
     const titre = input.titre.trim();
-    if (!titre || titre.length > 150) return json({ error: "Gallery title is required and must be 150 characters or fewer." }, 400);
+    if (!titre || titre.length > 150) return json({ error: "Le titre de la galerie est obligatoire et ne doit pas dépasser 150 caractères." }, 400);
     update.titre = titre;
   }
   if (typeof input.privee === "boolean") update.privee = input.privee;
   let retainedPhotoIds;
   if (Array.isArray(input.photos)) {
-    if (input.photos.length > 100) return json({ error: "A gallery can contain at most 100 photos." }, 400);
+    if (input.photos.length > 100) return json({ error: "Une galerie peut contenir au maximum 100 photos." }, 400);
     const photos = input.photos.map((photo) => {
       const nom = typeof photo?.nom === "string" ? photo.nom.trim() : "";
       const url = typeof photo?.url === "string" ? photo.url.trim() : "";
@@ -56,17 +56,17 @@ export async function PATCH(req, { params }) {
           : new Date(),
       };
     });
-    if (photos.some((photo) => photo === null)) return json({ error: "Each photo needs a name and a valid image URL." }, 400);
+    if (photos.some((photo) => photo === null)) return json({ error: "Chaque photo doit avoir un nom et une URL d’image valide." }, 400);
     update.photosJson = photos;
   }
-  if (!Object.keys(update).length) return json({ error: "No valid gallery changes were provided." }, 400);
+  if (!Object.keys(update).length) return json({ error: "Aucune modification valide de la galerie n’a été fournie." }, 400);
 
   await connectDB();
   const existing = await prisma.galerie.findUnique({
     where: { id: params.id },
     include: { images: { select: { id: true } } },
   });
-  if (!existing) return json({ error: "Gallery not found." }, 404);
+  if (!existing) return json({ error: "Galerie introuvable." }, 404);
   if (Array.isArray(input.photos)) {
     const imageIds = new Set(existing.images.map((photo) => photo.id));
     const photos = update.photosJson;
@@ -91,11 +91,11 @@ export async function PATCH(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-  if (!(await requireRole("administrateur"))) return json({ error: "Forbidden" }, 403);
-  if (!isValidId(params.id)) return json({ error: "Invalid gallery ID." }, 400);
+  if (!(await requireRole("administrateur"))) return json({ error: "Accès réservé à l’administration." }, 403);
+  if (!isValidId(params.id)) return json({ error: "Identifiant de galerie invalide." }, 400);
   await connectDB();
   const gallery = await prisma.galerie.findUnique({ where: { id: params.id } });
-  if (!gallery) return json({ error: "Gallery not found." }, 404);
+  if (!gallery) return json({ error: "Galerie introuvable." }, 404);
   await prisma.galerie.delete({ where: { id: params.id } });
   return json({ id: gallery.id }, 200, true);
 }
